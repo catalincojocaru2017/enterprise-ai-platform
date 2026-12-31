@@ -44,7 +44,8 @@ flowchart LR
 | Python tests, SQL on sample rows, streaming pipeline on sample events | Done |
 | Dataform compiles, the Airflow DAG loads | Done |
 | Charts render for kind, GKE, AKS and RKE2 and match the CRD schemas; alert queries parse | Done |
-| GitHub workflows on GitHub | **Not yet** |
+| Pull request checks (`ci.yml`) on GitHub | Done, 31 December 2026: [runs](https://github.com/catalincojocaru2017/enterprise-ai-platform/actions/workflows/ci.yml) |
+| Cloud workflows on GitHub: plan and apply, drift check, data release | **Not yet** |
 | Any part on a real Google Cloud or Azure account | **Not yet** |
 | Laptop labs on a real kind cluster | **Not yet** |
 | A model on a real GPU, an isolated RKE2 install | **Not yet** |
