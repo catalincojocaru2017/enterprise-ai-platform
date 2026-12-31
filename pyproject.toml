@@ -3,6 +3,7 @@ name = "platformctl"
 version = "0.1.0"
 description = "Small tools that keep the platform honest: data contracts, Terraform plan checks, incident triage"
 requires-python = ">=3.11"
+license = "Apache-2.0"
 dependencies = ["pyyaml>=6.0"]
 
 [project.scripts]

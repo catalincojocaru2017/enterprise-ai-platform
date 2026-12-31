@@ -61,3 +61,7 @@ python3 -m platformctl contract check
 python3 data/streaming/ticket_events.py --input data/sample/ticket-events.jsonl --output out/events
 scripts/tf-test.sh
 ```
+
+## License
+
+[Apache 2.0](LICENSE). The Gateway API definitions in `platform/gateway-api-crds` are by The Kubernetes Authors, under the same license. Models, charts and images that the platform downloads keep their own licenses.
