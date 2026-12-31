@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validate every Terraform folder and run its tests, four at a time. No cloud account needed.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 mkdir -p "${TF_PLUGIN_CACHE_DIR:-out}" out/tf
 one() {
   local d=$1 log; log=out/tf/$(echo "$d" | tr / -).txt
