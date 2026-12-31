@@ -1,0 +1,6 @@
+serviceAccount:
+  name: external-secrets
+  annotations:
+    azure.workload.identity/client-id: REPLACE_WITH_ESO_CLIENT_ID    # terraform output eso_client_id
+podLabels:
+  azure.workload.identity/use: "true"

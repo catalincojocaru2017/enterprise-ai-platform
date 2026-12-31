@@ -1,0 +1,4 @@
+apiVersion: v2
+name: llm-service
+description: One model endpoint. InferenceService with optional canary, queue-based autoscaling, network policy and disruption budget.
+version: 1.0.0

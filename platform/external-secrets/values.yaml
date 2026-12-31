@@ -1,0 +1,2 @@
+installCRDs: true
+serviceMonitor: {enabled: false}   # enable after kube-prometheus-stack is in place (CRD order)

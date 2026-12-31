@@ -1,0 +1,4 @@
+# standard-install.yaml is vendored (Gateway API v1.6.3) so the air-gapped path needs no internet.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [standard-install.yaml]

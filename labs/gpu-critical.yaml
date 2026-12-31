@@ -1,0 +1,12 @@
+# Lab 21: a production endpoint arrives when no GPU is free. It evicts one batch pod.
+apiVersion: v1
+kind: Pod
+metadata: {name: critical, namespace: gpu-lab}
+spec:
+  priorityClassName: inference-critical
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: work
+      image: docker.io/library/busybox:1.37.0
+      command: [sleep, "86400"]
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi, nvidia.com/gpu: 1}}

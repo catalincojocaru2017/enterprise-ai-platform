@@ -1,0 +1,22 @@
+# Root Application for the rke2 environment. Apply once; Git drives everything after that.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  source:
+    repoURL: https://git.lab.internal/platform/enterprise-ai-platform.git
+    targetRevision: main
+    path: gitops/platform
+    helm:
+      valuesObject:
+        env: rke2
+        repoURL: https://git.lab.internal/platform/enterprise-ai-platform.git
+        revision: main
+        mirror: {enabled: true, chartRepo: harbor.lab.internal/charts}
+        models: [chat-gpu]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

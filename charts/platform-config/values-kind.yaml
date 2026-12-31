@@ -1,0 +1,3 @@
+gateway: {serviceType: ClusterIP, tls: false}    # reach it with kubectl port-forward
+runtimes: {sim: {enabled: true}}
+tracing: {enabled: false}

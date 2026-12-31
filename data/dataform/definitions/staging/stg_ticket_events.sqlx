@@ -1,0 +1,19 @@
+config {
+  type: "incremental",
+  schema: "staging",
+  tags: ["staging"],
+  description: "One row per event. Late events are picked up for three days",
+  uniqueKey: ["event_id"],
+  bigquery: {
+    partitionBy: "DATE(event_time)",
+    clusterBy: ["ticket_id"],
+    updatePartitionFilter: "event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 4 DAY)"
+  }
+}
+
+SELECT event_id, event_type, ticket_id, event_time, channel
+FROM ${ref("raw_events", "ticket_events")}
+WHERE event_time >= ${when(incremental(),
+  `TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 3 DAY)`,
+  `TIMESTAMP("${dataform.projectConfig.vars.events_from}")`)}
+QUALIFY ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at) = 1

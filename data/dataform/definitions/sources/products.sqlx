@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "raw_files",
+  name: "products",
+  description: "Loaded by Airflow from the partner's daily file"
+}

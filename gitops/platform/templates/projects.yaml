@@ -1,0 +1,24 @@
+# Two projects: the platform team owns cluster-scoped objects, model owners do not.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  description: Platform components (cluster-scoped rights)
+  sourceRepos: ["*"]
+  destinations: [{server: https://kubernetes.default.svc, namespace: "*"}]
+  clusterResourceWhitelist: [{group: "*", kind: "*"}]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: models
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  description: Model endpoints. Namespaced resources in tenant namespaces only.
+  sourceRepos: [{{ .Values.repoURL | quote }}]
+  destinations: [{server: https://kubernetes.default.svc, namespace: llm}]
+  clusterResourceWhitelist: []

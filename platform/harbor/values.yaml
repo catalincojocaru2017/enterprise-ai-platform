@@ -1,0 +1,12 @@
+# Lab-only: Harbor inside the cluster. For a real isolated site, run it on its own host
+# (see docs/adr/0004-registry-outside-the-cluster.md). Chart: harbor 1.19.5.
+expose:
+  type: nodePort
+  tls: {enabled: false}
+  nodePort: {name: harbor, ports: {http: {port: 80, nodePort: 30002}}}
+externalURL: http://localhost:30002             # same address on a kind node and on your machine (port mapping in infra/kind)
+existingSecretAdminPassword: harbor-admin     # key HARBOR_ADMIN_PASSWORD
+trivy: {enabled: false}
+persistence:
+  persistentVolumeClaim:
+    registry: {size: 20Gi}

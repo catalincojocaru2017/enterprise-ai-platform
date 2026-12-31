@@ -1,0 +1,18 @@
+{
+  "components": [
+    {"name": "gateway-api-crds", "wave": 0, "namespace": "default", "path": "platform/gateway-api-crds"},
+    {"name": "cert-manager", "wave": 0, "namespace": "cert-manager", "repo": "https://charts.jetstack.io", "chart": "cert-manager", "version": "v1.21.4"},
+    {"name": "external-secrets", "wave": 0, "namespace": "external-secrets", "repo": "https://charts.external-secrets.io", "chart": "external-secrets", "version": "2.15.0"},
+    {"name": "platform-base", "wave": 1, "namespace": "platform-system", "path": "charts/platform-base"},
+    {"name": "istio-base", "wave": 1, "namespace": "istio-system", "repo": "https://blob.istio.io/istio-release/charts", "chart": "base", "version": "1.31.6"},
+    {"name": "istiod", "wave": 2, "namespace": "istio-system", "repo": "https://blob.istio.io/istio-release/charts", "chart": "istiod", "version": "1.31.6"},
+    {"name": "kube-prometheus-stack", "wave": 2, "namespace": "observability", "repo": "https://prometheus-community.github.io/helm-charts", "chart": "kube-prometheus-stack", "version": "96.14.0"},
+    {"name": "keda", "wave": 3, "namespace": "keda", "repo": "https://kedacore.github.io/charts", "chart": "keda", "version": "2.21.2"},
+    {"name": "tempo", "wave": 3, "namespace": "observability", "repo": "https://grafana-community.github.io/helm-charts", "chart": "tempo", "version": "3.2.2"},
+    {"name": "otel-collector", "wave": 3, "namespace": "observability", "repo": "https://open-telemetry.github.io/opentelemetry-helm-charts", "chart": "opentelemetry-collector", "version": "0.185.0"},
+    {"name": "gpu-operator", "wave": 3, "namespace": "gpu-operator", "repo": "https://helm.ngc.nvidia.com/nvidia", "chart": "gpu-operator", "version": "v26.7.3"},
+    {"name": "kserve-crd", "wave": 3, "namespace": "kserve", "repo": "oci://ghcr.io/kserve/charts", "chart": "kserve-crd", "version": "v0.21.0"},
+    {"name": "kserve", "wave": 4, "namespace": "kserve", "repo": "oci://ghcr.io/kserve/charts", "chart": "kserve-resources", "version": "v0.21.0"},
+    {"name": "platform-config", "wave": 5, "namespace": "platform-system", "path": "charts/platform-config"}
+  ]
+}

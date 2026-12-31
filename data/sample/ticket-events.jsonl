@@ -1,0 +1,10 @@
+{"event_id":"e1","event_type":"created","ticket_id":1,"event_time":"2026-12-01T08:00:00+00:00","channel":"email"}
+{"event_id":"e2","event_type":"replied","ticket_id":1,"event_time":"2026-12-01T09:30:00+00:00","channel":"email"}
+{"event_id":"e2","event_type":"replied","ticket_id":1,"event_time":"2026-12-01T09:30:00+00:00","channel":"email"}
+{"event_id":"e3","event_type":"solved","ticket_id":1,"event_time":"2026-12-01T10:00:00+00:00","channel":"email"}
+{"event_id":"e4","event_type":"created","ticket_id":2,"event_time":"2026-12-01T11:00:00+01:00","channel":"chat"}
+{"event_id":"e5","event_type":"exploded","ticket_id":2,"event_time":"2026-12-01T12:00:00+00:00"}
+{"event_id":"e6","event_type":"replied","ticket_id":"two","event_time":"2026-12-01T12:00:00+00:00"}
+{"event_id":"e7","event_type":"replied","ticket_id":2,"event_time":"2026-12-01T12:00:00"}
+{"event_id":"e8","event_type":"reopened","ticket_id":1,"event_time":"2026-12-02T08:00:00+00:00","channel":"phone"}
+this is not json

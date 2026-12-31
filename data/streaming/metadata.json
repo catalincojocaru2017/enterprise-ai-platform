@@ -1,0 +1,10 @@
+{
+  "name": "Ticket events",
+  "description": "Checks ticket events from Pub/Sub and writes them to BigQuery",
+  "streaming": true,
+  "parameters": [
+    {"name": "subscription", "label": "Subscription", "helpText": "projects/P/subscriptions/S", "regexes": ["^projects/[^/]+/subscriptions/[^/]+$"]},
+    {"name": "events", "label": "Table for good events", "helpText": "project:dataset.table"},
+    {"name": "rejected", "label": "Table for rejected events", "helpText": "project:dataset.table"}
+  ]
+}

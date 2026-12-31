@@ -1,0 +1,13 @@
+# GPU node pool created with --gpu-driver none: the operator owns driver and toolkit.
+driver: {enabled: true}
+toolkit: {enabled: true}
+# Spot nodes carry a second taint. Without these, the operator never reaches the GPU node.
+daemonsets:
+  tolerations:
+    - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+    - {key: kubernetes.azure.com/scalesetpriority, operator: Equal, value: spot, effect: NoSchedule}
+node-feature-discovery:
+  worker:
+    tolerations:
+      - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      - {key: kubernetes.azure.com/scalesetpriority, operator: Equal, value: spot, effect: NoSchedule}

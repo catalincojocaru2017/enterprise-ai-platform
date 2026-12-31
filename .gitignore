@@ -1,0 +1,17 @@
+evidence/
+bundle/
+out/
+.terraform/
+.terraform-data/
+*_override.tf
+*.tfplan
+*.tfstate*
+*.tfvars
+# environment files hold names, not secrets
+!infra/gcp/envs/**/*.tfvars
+__pycache__/
+*.egg-info/
+node_modules/
+.venv/
+gha-creds-*.json
+.ruff_cache/

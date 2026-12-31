@@ -1,0 +1,28 @@
+fullnameOverride: otel-collector
+mode: deployment
+image: {repository: otel/opentelemetry-collector-contrib}
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc: {endpoint: "0.0.0.0:4317"}
+        http: {endpoint: "0.0.0.0:4318"}
+  processors:
+    memory_limiter: {check_interval: 1s, limit_percentage: 75, spike_limit_percentage: 20}
+    batch: {}
+    # Prompts and answers can hold personal data. Drop them before they are stored.
+    attributes/drop-content:
+      actions:
+        - {pattern: "^gen_ai\\.(prompt|completion|input|output)\\..*", action: delete}
+        - {pattern: "^gen_ai\\.(input|output)\\.messages$", action: delete}
+  exporters:
+    otlp/tempo:
+      endpoint: tempo.observability.svc.cluster.local:4317
+      tls: {insecure: true}
+    debug: {}
+  service:
+    pipelines:
+      traces: {receivers: [otlp], processors: [memory_limiter, attributes/drop-content, batch], exporters: [otlp/tempo]}
+      metrics: {receivers: [otlp], processors: [memory_limiter, batch], exporters: [debug]}
+      logs: {receivers: [otlp], processors: [memory_limiter, batch], exporters: [debug]}
+resources: {limits: {memory: 512Mi}, requests: {cpu: 50m, memory: 128Mi}}

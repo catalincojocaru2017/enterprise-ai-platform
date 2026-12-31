@@ -1,0 +1,12 @@
+config {
+  type: "table",
+  schema: "staging",
+  tags: ["staging"],
+  description: "Customers without name and address: later steps cannot leak what they never see",
+  assertions: { uniqueKey: ["customer_id"] }
+}
+
+SELECT
+  customer_id,
+  UPPER(country) AS country
+FROM ${ref("raw_support", "public_customers")}

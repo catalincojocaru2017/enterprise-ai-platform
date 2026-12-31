@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "enriched",
+  name: "ticket_topics",
+  description: "Labels from the language model, written by Airflow"
+}

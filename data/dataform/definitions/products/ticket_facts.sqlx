@@ -1,0 +1,43 @@
+config {
+  type: "table",
+  schema: "dp_support_insights",
+  tags: ["product"],
+  description: "One row per ticket, rebuilt every day. The promise is in data-products/support-insights.yaml",
+  assertions: {
+    uniqueKey: ["ticket_id"],
+    rowConditions: ["hours_to_first_reply IS NULL OR hours_to_first_reply >= 0"]
+  },
+  bigquery: { partitionBy: "DATE(created_at)", clusterBy: ["country", "status"] }
+}
+
+WITH events AS (
+  SELECT
+    ticket_id,
+    MIN(IF(event_type = "replied", event_time, NULL)) AS first_reply_at,
+    COUNTIF(event_type = "reopened") > 0 AS reopened,
+    MAX_BY(event_type, event_time) AS last_event
+  FROM ${ref("stg_ticket_events")}
+  GROUP BY ticket_id
+)
+
+SELECT
+  t.ticket_id,
+  t.customer_id,
+  c.country,
+  p.product_name,
+  CASE
+    WHEN e.last_event = "solved" THEN "solved"
+    WHEN e.last_event = "replied" THEN "pending"
+    ELSE "open"
+  END AS status,
+  t.created_at,
+  -- A reply before the ticket exists is a clock error at the source, not a negative waiting time.
+  IF(e.first_reply_at >= t.created_at, TIMESTAMP_DIFF(e.first_reply_at, t.created_at, MINUTE) / 60, NULL) AS hours_to_first_reply,
+  COALESCE(e.reopened, FALSE) AS reopened,
+  l.topic,
+  CURRENT_TIMESTAMP() AS refreshed_at
+FROM ${ref("stg_tickets")} AS t
+JOIN ${ref("stg_customers")} AS c USING (customer_id)
+LEFT JOIN events AS e USING (ticket_id)
+LEFT JOIN ${ref("raw_files", "products")} AS p USING (product_code)
+LEFT JOIN ${ref("enriched", "ticket_topics")} AS l USING (ticket_id)

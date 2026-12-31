@@ -1,0 +1,4 @@
+apiVersion: v2
+name: platform-base
+description: Namespaces, GPU quotas, priority classes, the secret store and the secrets other components need.
+version: 1.0.0

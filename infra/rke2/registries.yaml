@@ -1,0 +1,15 @@
+# /etc/rancher/rke2/registries.yaml on EVERY node. Restart rke2-server or rke2-agent after a change.
+# containerd sends each upstream registry to Harbor and adds the project name, so manifests stay unmodified:
+#   ghcr.io/kedacore/keda:2.21.2  ->  harbor.lab.internal/mirror/kedacore/keda:2.21.2
+mirrors:
+  docker.io: &harbor
+    endpoint: ["https://harbor.lab.internal"]
+    rewrite: {"^(.*)$": "mirror/$1"}
+  ghcr.io: *harbor
+  quay.io: *harbor
+  nvcr.io: *harbor
+  registry.k8s.io: *harbor
+configs:
+  harbor.lab.internal:
+    tls: {ca_file: /etc/rancher/rke2/harbor-ca.crt}
+    # The mirror project is public inside the site. If yours is not, add auth: here with a pull-only robot account.

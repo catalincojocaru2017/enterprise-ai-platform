@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: vllm, namespace: observability}
+spec:
+  namespaceSelector: {any: true}
+  selector:
+    matchExpressions: [{key: serving.kserve.io/inferenceservice, operator: Exists}]
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      relabelings:
+        - {sourceLabels: [__meta_kubernetes_pod_label_serving_kserve_io_inferenceservice], targetLabel: isvc}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: ai-gateway, namespace: observability}
+spec:
+  namespaceSelector: {matchNames: [ai-gateway]}
+  selector: {matchLabels: {gateway.networking.k8s.io/gateway-name: ai-gateway}}
+  podMetricsEndpoints: [{port: metrics, path: /stats/prometheus, interval: 15s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: llm-platform, namespace: observability}
+spec:
+{{ tpl (.Files.Get "rules/llm.yaml") . | indent 2 }}
+{{- range $path, $_ := .Files.Glob "dashboards/*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-{{ base $path | trimSuffix ".json" }}
+  namespace: observability
+  labels: {grafana_dashboard: "1"}
+data:
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}

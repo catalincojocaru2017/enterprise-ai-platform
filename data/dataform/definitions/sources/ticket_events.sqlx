@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "raw_events",
+  name: "ticket_events",
+  description: "Written by Dataflow"
+}

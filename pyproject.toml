@@ -1,0 +1,36 @@
+[project]
+name = "platformctl"
+version = "0.1.0"
+description = "Small tools that keep the platform honest: data contracts, Terraform plan checks, incident triage"
+requires-python = ">=3.11"
+dependencies = ["pyyaml>=6.0"]
+
+[project.scripts]
+platformctl = "platformctl.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["platformctl"]
+
+[tool.ruff]
+line-length = 180
+target-version = "py311"
+exclude = ["index.html"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = [
+  "S101",                  # tests use assert
+  "S310", "S603", "S607",  # fixed https addresses and fixed command names
+  "UP017",                 # timezone.utc also works on older Python
+  "S311",                  # random test data, not cryptography
+  "S608",                  # table names come from our own settings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/loadgen.py" = ["S323"]   # --insecure is an explicit choice for the lab certificate
+"tests/*" = ["E402"]
+"data/streaming/ticket_events.py" = ["B008"]   # Beam declares state and timers this way

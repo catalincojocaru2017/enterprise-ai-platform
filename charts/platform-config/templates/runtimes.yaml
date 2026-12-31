@@ -1,0 +1,48 @@
+# The runtime pins the engine version. Models choose a runtime by name, so an engine
+# upgrade is one reviewed change here (see docs/runbooks/upgrade.md).
+apiVersion: serving.kserve.io/v1alpha1
+kind: ClusterServingRuntime
+metadata:
+  name: vllm-gpu
+spec:
+  annotations: {prometheus.kserve.io/port: "8080", prometheus.kserve.io/path: /metrics}
+  supportedModelFormats: [{name: vLLM, version: "1", autoSelect: false}]
+  containers:
+    - name: kserve-container
+      image: {{ .Values.runtimes.vllm.image }}
+      command: [vllm, serve, /mnt/models]
+      args: ["--port=8080"]
+      env:
+        - {name: HF_HOME, value: /tmp}
+        {{- if .Values.tracing.enabled }}
+        - {name: OTEL_SERVICE_NAME, value: vllm}
+        - {name: OTEL_EXPORTER_OTLP_TRACES_INSECURE, value: "true"}
+        {{- end }}
+      ports: [{name: http, containerPort: 8080, protocol: TCP}]
+      securityContext: {allowPrivilegeEscalation: false, privileged: false, capabilities: {drop: [ALL]}}
+      # Loading weights takes minutes. The startup probe gives it 20; liveness only counts after that.
+      startupProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 10, failureThreshold: 120}
+      readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 5, failureThreshold: 3}
+      livenessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 6}
+      volumeMounts: [{name: devshm, mountPath: /dev/shm}]
+  volumes:
+    - name: devshm                 # PyTorch workers share memory here; the 64 MB default is too small
+      emptyDir: {medium: Memory, sizeLimit: 8Gi}
+{{- if .Values.runtimes.sim.enabled }}
+---
+# Answers like vLLM and exports vLLM's metric names, with no GPU and no model weights.
+apiVersion: serving.kserve.io/v1alpha1
+kind: ClusterServingRuntime
+metadata:
+  name: vllm-sim
+spec:
+  annotations: {prometheus.kserve.io/port: "8080", prometheus.kserve.io/path: /metrics}
+  supportedModelFormats: [{name: vLLM, version: "1", autoSelect: false}]
+  containers:
+    - name: kserve-container
+      image: {{ .Values.runtimes.sim.image }}
+      args: ["--port=8080"]
+      ports: [{name: http, containerPort: 8080, protocol: TCP}]
+      securityContext: {allowPrivilegeEscalation: false, runAsNonRoot: true, capabilities: {drop: [ALL]}}
+      readinessProbe: {httpGet: {path: /health/ready, port: 8080}, periodSeconds: 3}
+{{- end }}

@@ -1,0 +1,23 @@
+mig:
+  strategy: mixed                  # MIG slices appear as nvidia.com/mig-3g.40gb and so on
+devicePlugin:
+  config:
+    create: true
+    name: gpu-sharing
+    default: exclusive
+    data:
+      # Choose per node: kubectl label node <n> nvidia.com/device-plugin.config=timeslice-4
+      exclusive: |-
+        version: v1
+        flags: {migStrategy: mixed}
+      timeslice-4: |-
+        version: v1
+        flags: {migStrategy: mixed}
+        sharing:
+          timeSlicing:
+            renameByDefault: true              # advertised as nvidia.com/gpu.shared
+            failRequestsGreaterThanOne: true   # asking for 2 slices gives no extra speed: refuse it
+            resources:
+              - {name: nvidia.com/gpu, replicas: 4}
+dcgmExporter:
+  serviceMonitor: {enabled: true}

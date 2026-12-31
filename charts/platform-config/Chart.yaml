@@ -1,0 +1,4 @@
+apiVersion: v2
+name: platform-config
+description: The gateway, serving runtimes, metric scraping, SLO rules, dashboards and tracing.
+version: 1.0.0

@@ -1,0 +1,10 @@
+{"resource_changes": [
+  {"address": "module.support_db[0].google_sql_database_instance.this", "type": "google_sql_database_instance",
+   "change": {"actions": ["delete", "create"], "after": {"name": "support"}, "replace_paths": [["region"]]}},
+  {"address": "google_project_iam_member.helper", "type": "google_project_iam_member",
+   "change": {"actions": ["create"], "after": {"role": "roles/editor", "member": "user:someone@example.com"}}},
+  {"address": "module.airflow[0].google_composer_environment.this", "type": "google_composer_environment",
+   "change": {"actions": ["create"], "after": {"name": "platform"}}},
+  {"address": "module.lake.google_bigquery_dataset.this[\"staging\"]", "type": "google_bigquery_dataset",
+   "change": {"actions": ["update"], "after": {"dataset_id": "staging"}}}
+]}

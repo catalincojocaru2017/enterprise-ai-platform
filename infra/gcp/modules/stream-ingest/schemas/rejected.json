@@ -1,0 +1,5 @@
+[
+  {"name": "rejected_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+  {"name": "reason", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "payload", "type": "STRING", "mode": "NULLABLE", "description": "The original message, cut at 10,000 characters"}
+]

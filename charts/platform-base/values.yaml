@@ -1,0 +1,12 @@
+tenants:
+  - name: llm
+    gpuQuota: {nvidia.com/gpu: 2, nvidia.com/gpu.shared: 4, nvidia.com/mig-1g.10gb: 7, nvidia.com/mig-3g.40gb: 2}
+secretStore:
+  provider: kubernetes          # kubernetes (labs) | gcpsm | azurekv | vault
+  gcpsm: {projectID: ""}
+  azurekv: {vaultUrl: "", tenantId: ""}
+  vault: {server: "https://vault.lab.internal:8200", path: secret, role: external-secrets, caSecret: lab-ca}
+secrets:
+  grafanaKey: grafana-admin
+  modelApiKey: vllm-api-key
+  refreshInterval: 1h

@@ -1,0 +1,8 @@
+# For the MIG lab: the 7B model on half an A100 80 GB, with hardware-enforced memory isolation.
+name: mig
+runtime: vllm-gpu
+servedModelName: chat-mig
+storageUri: hf://Qwen/Qwen2.5-7B-Instruct
+allowInternetEgress: true
+args: [--max-model-len=8192, --max-num-seqs=32, --gpu-memory-utilization=0.90]
+gpu: {resource: nvidia.com/mig-3g.40gb, count: 1}

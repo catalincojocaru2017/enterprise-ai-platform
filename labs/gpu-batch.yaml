@@ -1,0 +1,17 @@
+# Lab 21: low-priority work that takes both whole GPUs.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: batch, namespace: gpu-lab}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: batch}}
+  template:
+    metadata: {labels: {app: batch}}
+    spec:
+      priorityClassName: gpu-batch
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: work
+          image: docker.io/library/busybox:1.37.0
+          command: [sleep, "86400"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi, nvidia.com/gpu: 1}}

@@ -1,0 +1,97 @@
+{{- /* Alert text uses Prometheus templates, so those braces are escaped with backticks. */ -}}
+groups:
+  - name: llm.recording
+    interval: 30s
+    rules:
+      - record: llm:ttft_seconds:p95
+        expr: histogram_quantile(0.95, sum by (le, namespace, isvc) (rate(vllm:time_to_first_token_seconds_bucket[5m])))
+      - record: llm:itl_seconds:p95
+        expr: histogram_quantile(0.95, sum by (le, namespace, isvc) (rate(vllm:inter_token_latency_seconds_bucket[5m])))
+      - record: llm:e2e_seconds:p95
+        expr: histogram_quantile(0.95, sum by (le, namespace, isvc) (rate(vllm:e2e_request_latency_seconds_bucket[5m])))
+      - record: llm:queue_seconds:p95
+        expr: histogram_quantile(0.95, sum by (le, namespace, isvc) (rate(vllm:request_queue_time_seconds_bucket[5m])))
+      - record: llm:generation_tokens:rate
+        expr: sum by (namespace, isvc) (rate(vllm:generation_tokens_total[5m]))
+      - record: llm:prompt_tokens:rate
+        expr: sum by (namespace, isvc) (rate(vllm:prompt_tokens_total[5m]))
+      - record: llm:requests_waiting:sum
+        expr: sum by (namespace, isvc) (vllm:num_requests_waiting)
+      - record: llm:kv_cache_usage:max
+        expr: max by (namespace, isvc) (vllm:kv_cache_usage_perc)
+      - record: llm:prefix_cache_hit:ratio
+        expr: sum by (namespace, isvc) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (namespace, isvc) (rate(vllm:prefix_cache_queries_total[5m]))
+      - record: gateway:error:ratio_5m
+        expr: sum(rate(istio_requests_total{response_code=~"5..|0"}[5m])) / sum(rate(istio_requests_total[5m]))
+      - record: gateway:error:ratio_1h
+        expr: sum(rate(istio_requests_total{response_code=~"5..|0"}[1h])) / sum(rate(istio_requests_total[1h]))
+      # dcgm-exporter 4.9 renamed its metrics (GPU_UTIL in percent became GPU_UTIL_RATIO, 0 to 1).
+      # These two rules accept both, so an exporter upgrade does not blank the dashboards.
+      - record: gpu:utilization:ratio
+        expr: DCGM_FI_DEV_GPU_UTIL_RATIO or (DCGM_FI_DEV_GPU_UTIL / 100)
+      - record: gpu:xid:last
+        expr: DCGM_FI_DEV_XID_ERROR or DCGM_FI_DEV_XID_ERRORS
+  - name: llm.slo
+    rules:
+      - alert: LLMTimeToFirstTokenHigh
+        expr: llm:ttft_seconds:p95 > {{ .Values.slo.ttftSeconds }}
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ `{{ $labels.isvc }}` }}: p95 time to first token is {{ `{{ $value | humanizeDuration }}` }}"
+          runbook: docs/rca/02-ttft-breach.md
+      - alert: LLMInterTokenLatencyHigh
+        expr: llm:itl_seconds:p95 > {{ .Values.slo.itlSeconds }}
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ `{{ $labels.isvc }}` }}: tokens arrive slowly (p95 {{ `{{ $value | humanizeDuration }}` }})"
+          runbook: docs/rca/02-ttft-breach.md
+      - alert: LLMQueueBacklog
+        expr: llm:requests_waiting:sum > {{ .Values.slo.queueDepth }}
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ `{{ $labels.isvc }}` }}: {{ `{{ $value }}` }} requests waiting"
+          runbook: docs/rca/02-ttft-breach.md
+      - alert: LLMKVCacheNearlyFull
+        expr: llm:kv_cache_usage:max > {{ .Values.slo.kvCacheUsage }}
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ `{{ $labels.isvc }}` }}: KV cache {{ `{{ $value | humanizePercentage }}` }} full"
+          runbook: docs/rca/03-kv-cache-preemption.md
+      - alert: LLMPreemptions
+        expr: sum by (namespace, isvc) (increase(vllm:num_preemptions_total[10m])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ `{{ $labels.isvc }}` }}: vLLM is evicting and recomputing requests"
+          runbook: docs/rca/03-kv-cache-preemption.md
+      - alert: GatewayErrorBudgetBurn        # 99.5% availability SLO, fast burn on two windows
+        expr: gateway:error:ratio_5m > (14.4 * 0.005) and gateway:error:ratio_1h > (14.4 * 0.005)
+        labels: {severity: critical}
+        annotations:
+          summary: "Gateway errors at {{ `{{ $value | humanizePercentage }}` }}: a month of error budget goes in about two days"
+          runbook: docs/rca/08-gateway-errors.md
+      - alert: LLMMetricsMissing             # silence is not health
+        expr: absent(vllm:num_requests_running)
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: No vLLM metrics for 10 minutes. The alerts above cannot fire until this is fixed.
+          runbook: docs/rca/10-metrics-missing.md
+  - name: llm.gpu
+    rules:
+      - alert: GPUXidError
+        expr: gpu:xid:last > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "GPU {{ `{{ $labels.gpu }}` }} on {{ `{{ $labels.Hostname }}` }} reported Xid {{ `{{ $value }}` }}"
+          runbook: docs/rca/09-gpu-xid.md
+      - alert: GPUIdle                       # a cost alert, not an incident
+        expr: max_over_time(gpu:utilization:ratio[30m]) < 0.05
+        for: 30m
+        labels: {severity: info}
+        annotations:
+          summary: "GPU {{ `{{ $labels.gpu }}` }} on {{ `{{ $labels.Hostname }}` }} has done no work for an hour"
+          runbook: docs/sizing.md

@@ -1,0 +1,5 @@
+-r data/streaming/requirements.txt
+pyyaml==6.0.4
+duckdb==2.0.1
+sqlglot==30.41.0
+ruff==0.17.8

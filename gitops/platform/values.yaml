@@ -1,0 +1,9 @@
+# Set per environment by the files in gitops/envs/.
+env: kind                   # kind | gke | aks | rke2; selects platform/<component>/values-<env>.yaml
+repoURL: https://github.com/catalincojocaru2017/enterprise-ai-platform.git
+revision: main
+disabled: []                # component names to skip in this environment
+mirror:
+  enabled: false            # true = pull every chart from the internal registry
+  chartRepo: harbor.lab.internal/charts
+models: []                  # files in workloads/, without .yaml; each becomes one llm-service release

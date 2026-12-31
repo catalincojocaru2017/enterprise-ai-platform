@@ -1,0 +1,82 @@
+{{- $root := . -}}
+{{- $spec := .Files.Get "components.json" | fromJson -}}
+{{- range $c := $spec.components }}
+{{- if not (has $c.name $root.Values.disabled) }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $c.name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $c.wave | quote }}
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $c.namespace }}
+  {{- if $c.path }}
+  source:
+    repoURL: {{ $root.Values.repoURL }}
+    targetRevision: {{ $root.Values.revision }}
+    path: {{ $c.path }}
+    {{- if hasPrefix "charts/" $c.path }}
+    helm:
+      releaseName: {{ $c.name }}
+      ignoreMissingValueFiles: true
+      valueFiles: [values.yaml, values-{{ $root.Values.env }}.yaml]
+    {{- end }}
+  {{- else }}
+  sources:
+    - repoURL: {{ if $root.Values.mirror.enabled }}{{ $root.Values.mirror.chartRepo }}{{ else }}{{ trimPrefix "oci://" $c.repo }}{{ end }}
+      chart: {{ $c.chart }}
+      targetRevision: {{ $c.version }}
+      helm:
+        releaseName: {{ $c.name }}
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - $repo/platform/{{ $c.name }}/values.yaml
+          - $repo/platform/{{ $c.name }}/values-{{ $root.Values.env }}.yaml
+    - repoURL: {{ $root.Values.repoURL }}
+      targetRevision: {{ $root.Values.revision }}
+      ref: repo
+  {{- end }}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry: {limit: 5, backoff: {duration: 20s, factor: 2, maxDuration: 5m}}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+  {{- if eq $c.name "istiod" }}
+  ignoreDifferences:          # istiod writes its CA bundle into its own webhook
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions: ['.webhooks[].clientConfig.caBundle', '.webhooks[].failurePolicy']
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- range $m := .Values.models }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: model-{{ $m }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: models
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: llm
+  source:
+    repoURL: {{ $root.Values.repoURL }}
+    targetRevision: {{ $root.Values.revision }}
+    path: charts/llm-service
+    helm:
+      releaseName: {{ $m }}
+      valueFiles: [values.yaml, ../../workloads/{{ $m }}.yaml]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]
+{{- end }}

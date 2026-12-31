@@ -1,0 +1,35 @@
+# The promise from the support team to everyone who uses this data. Change it only through a pull request.
+id: support-insights
+name: Support insights
+domain: support
+version: 1.0.0
+owner_email: support-data@example.com       # replace with your team mailbox
+description: >-
+  One row per support ticket with its product, timing and topic. Use it for workload, speed and theme analysis.
+  It holds no names, addresses or message text.
+refresh: {frequency: Daily, max_age_hours: 26}
+access:
+  - {id: analyst, name: Analysts, role: roles/bigquery.dataViewer}
+tables:
+  - name: ticket_facts
+    description: One row per ticket, rebuilt every day
+    fresh_by: refreshed_at
+    columns:
+      - {name: ticket_id, type: INT64, required: true, unique: true, description: Number of the ticket}
+      - {name: customer_id, type: INT64, required: true, description: Internal number of the customer; not a name or an address}
+      - {name: country, type: STRING, required: true, description: Two-letter country of the customer}
+      - {name: product_name, type: STRING, description: Product from the partner catalog; empty when the ticket names none}
+      - {name: status, type: STRING, required: true, values: [open, pending, solved], description: Current state}
+      - {name: created_at, type: TIMESTAMP, required: true, description: When the customer wrote}
+      - {name: hours_to_first_reply, type: FLOAT64, min: 0, description: Empty until somebody replied}
+      - {name: reopened, type: BOOL, required: true, description: True when the customer came back after solved}
+      - {name: topic, type: STRING, values: [billing, delivery, defect, howto, other], description: Set by the language model; empty until it ran}
+      - {name: refreshed_at, type: TIMESTAMP, required: true, description: When this row was built}
+  - name: daily_volume
+    description: Tickets per day, country and product
+    columns:
+      - {name: day, type: DATE, required: true, description: Day of creation}
+      - {name: country, type: STRING, required: true, description: Two-letter country}
+      - {name: product_name, type: STRING, required: true, description: Product, or unknown}
+      - {name: tickets, type: INT64, required: true, min: 1, description: Tickets created that day}
+      - {name: median_hours_to_first_reply, type: FLOAT64, min: 0, description: Half of the answers were faster}

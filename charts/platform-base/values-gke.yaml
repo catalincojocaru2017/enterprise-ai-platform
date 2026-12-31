@@ -1,0 +1,3 @@
+secretStore:
+  provider: gcpsm
+  gcpsm: {projectID: REPLACE_WITH_DEV_PROJECT_ID}

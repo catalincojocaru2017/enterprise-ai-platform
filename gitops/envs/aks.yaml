@@ -1,0 +1,21 @@
+# Root Application for the aks environment. Apply once; Git drives everything after that.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  source:
+    repoURL: https://github.com/catalincojocaru2017/enterprise-ai-platform.git
+    targetRevision: main
+    path: gitops/platform
+    helm:
+      valuesObject:
+        env: aks
+        repoURL: https://github.com/catalincojocaru2017/enterprise-ai-platform.git
+        revision: main
+        models: [chat-gpu]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

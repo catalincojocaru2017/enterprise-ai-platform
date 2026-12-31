@@ -1,0 +1,7 @@
+# Images that no rendered manifest mentions: controllers pull these at runtime.
+docker.io/istio/proxyv2:1.31.6                    # istiod injects it into the gateway pod
+docker.io/vllm/vllm-openai:v0.36.0                # the next engine version, so an upgrade needs no new bundle
+nvcr.io/nvidia/cuda:12.4.1-base-ubuntu22.04       # GPU smoke test
+docker.io/library/busybox:1.37.0                  # network debugging inside the site
+# The GPU driver image tag depends on the node's kernel. Add the exact one, for example:
+# nvcr.io/nvidia/driver:595-6.8.0-NN-generic-ubuntu24.04

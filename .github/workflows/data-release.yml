@@ -1,0 +1,31 @@
+# Merge to main: build the streaming template and copy the DAGs. Nothing running changes yet:
+# a new streaming version goes live when a pull request puts its path into 2-data.tfvars.
+name: data-release
+on:
+  push: {branches: [main], paths: [data/streaming/**, data/airflow/**]}
+  workflow_dispatch:
+    inputs:
+      env: {type: choice, options: [dev, prod], default: dev}
+permissions: {contents: read, id-token: write}
+concurrency: {group: "data-release-${{ inputs.env || 'dev' }}", cancel-in-progress: false}
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && vars.CLOUD_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.env || 'dev' }}
+    env: {PROJECT: "${{ vars.GCP_PROJECT }}", REGION: "${{ vars.GCP_REGION }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77    # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.APPLY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db    # v3.0.1
+      - name: Streaming template, named after the commit
+        run: scripts/build-template.sh "$PROJECT" "$REGION" "${GITHUB_SHA::12}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: DAGs
+        run: |
+          folder=$(gcloud composer environments describe platform --project "$PROJECT" --location "$REGION" --format='value(config.dagGcsPrefix)' 2>/dev/null) || true
+          [ -n "$folder" ] || { echo "Airflow is switched off in this environment"; exit 0; }
+          gcloud storage rsync data/airflow/dags "$folder" --recursive --delete-unmatched-destination-objects --exclude='.*__pycache__.*|airflow_monitoring\.py'

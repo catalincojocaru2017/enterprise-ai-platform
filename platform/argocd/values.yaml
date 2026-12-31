@@ -1,0 +1,22 @@
+# Installed once by hand (or by Terraform), then it manages everything else.
+# Chart: argo-cd 10.21.1 (Argo CD v3.6.7), https://argoproj.github.io/argo-helm
+configs:
+  params:
+    server.insecure: true          # TLS ends at the gateway; use port-forward in the labs
+  cm:
+    # Without this, a parent app does not wait for child apps to be healthy,
+    # and sync waves between Applications do nothing.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {status = "Progressing", message = ""}
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then hs.message = obj.status.health.message end
+      end
+      return hs
+dex: {enabled: false}
+notifications: {enabled: false}
+controller:
+  metrics: {enabled: true}
+  resources: {requests: {cpu: 100m, memory: 512Mi}}
+repoServer:
+  resources: {requests: {cpu: 50m, memory: 256Mi}}

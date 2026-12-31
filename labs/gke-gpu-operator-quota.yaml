@@ -1,0 +1,9 @@
+# GKE only lets pods use system-node-critical where a quota allows it. The GPU Operator needs that.
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: gpu-operator, namespace: gpu-operator}
+spec:
+  hard: {pods: "100"}
+  scopeSelector:
+    matchExpressions:
+      - {operator: In, scopeName: PriorityClass, values: [system-node-critical, system-cluster-critical]}

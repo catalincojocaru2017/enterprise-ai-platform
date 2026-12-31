@@ -1,0 +1,17 @@
+config {
+  type: "table",
+  schema: "dp_support_insights",
+  tags: ["product"],
+  description: "Tickets per day, country and product",
+  assertions: { uniqueKey: ["day", "country", "product_name"] },
+  bigquery: { partitionBy: "day" }
+}
+
+SELECT
+  DATE(created_at) AS day,
+  country,
+  COALESCE(product_name, "unknown") AS product_name,
+  COUNT(*) AS tickets,
+  APPROX_QUANTILES(hours_to_first_reply, 2)[OFFSET(1)] AS median_hours_to_first_reply
+FROM ${ref("ticket_facts")}
+GROUP BY day, country, product_name

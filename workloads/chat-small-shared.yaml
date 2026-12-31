@@ -1,0 +1,11 @@
+# For the time-slicing lab: a tiny model that must not grab the whole GPU.
+name: small
+runtime: vllm-gpu
+servedModelName: small
+storageUri: hf://Qwen/Qwen2.5-0.5B-Instruct
+allowInternetEgress: true
+# Time-slicing does not split memory. Each copy must limit itself: 4 x 0.20 leaves room to spare.
+args: [--max-model-len=2048, --max-num-seqs=16, --gpu-memory-utilization=0.20]
+replicas: {min: 4, max: 4}
+resources: {requests: {cpu: 500m, memory: 3Gi}, limits: {memory: 6Gi}}
+gpu: {resource: nvidia.com/gpu.shared, count: 1}

@@ -1,0 +1,74 @@
+{{- $v := .Values -}}
+{{- $keda := gt (int $v.scaling.targetWaitingPerReplica) 0 -}}
+{{- if and $v.canary.enabled (gt (int $v.canary.replicas) (int $v.replicas.min)) }}
+{{- fail "canary.replicas cannot exceed replicas.min (KServe rejects it)" }}
+{{- end }}
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: {{ $v.name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    serving.kserve.io/deploymentMode: Standard
+    serving.kserve.io/autoscalerClass: {{ ternary "keda" "none" $keda | quote }}
+spec:
+  predictor:
+    {{- with $v.stableName }}
+    name: {{ . }}
+    {{- end }}
+    minReplicas: {{ $v.replicas.min }}
+    {{- if $keda }}
+    maxReplicas: {{ $v.replicas.max }}
+    autoScaling:
+      metrics:
+        - type: External
+          external:
+            metric:
+              backend: prometheus
+              serverAddress: {{ $v.scaling.prometheus }}
+              # Waiting requests, not CPU or GPU use: a busy GPU is good, a queue is not.
+              query: sum(vllm:num_requests_waiting{namespace="{{ .Release.Namespace }}",isvc="{{ $v.name }}"})
+            target: {type: AverageValue, averageValue: {{ $v.scaling.targetWaitingPerReplica | quote }}}
+      behavior:
+        scaleDown: {stabilizationWindowSeconds: 600}    # loading a model is slow, so shrink slowly
+    {{- end }}
+    {{- include "llm.predictor" (dict "root" . "storageUri" $v.storageUri "args" $v.args "image" $v.image) | nindent 4 }}
+  {{- if $v.canary.enabled }}
+  canary:
+    - trafficPercent: {{ $v.canary.trafficPercent }}
+      predictor:
+        name: {{ $v.canary.name }}
+        minReplicas: {{ $v.canary.replicas }}
+        {{- include "llm.predictor" (dict "root" . "storageUri" (default $v.storageUri $v.canary.storageUri) "args" (default $v.args $v.canary.args) "image" (default $v.image $v.canary.image)) | nindent 8 }}
+  {{- end }}
+{{- if gt (int $v.replicas.min) 1 }}
+---
+# Only with two or more replicas: a budget on a single replica blocks every node drain.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: {{ $v.name }}, namespace: {{ .Release.Namespace }}}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {serving.kserve.io/inferenceservice: {{ $v.name }}}}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: {{ $v.name }}, namespace: {{ .Release.Namespace }}}
+spec:
+  podSelector: {matchLabels: {serving.kserve.io/inferenceservice: {{ $v.name }}}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ai-gateway}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
+      ports: [{port: 8080, protocol: TCP}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}}]
+      ports: [{port: 4317, protocol: TCP}]
+    {{- if $v.allowInternetEgress }}
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443, protocol: TCP}]
+    {{- end }}

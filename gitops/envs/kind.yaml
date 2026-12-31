@@ -1,0 +1,22 @@
+# Root Application for the kind environment. Apply once; Git drives everything after that.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  source:
+    repoURL: https://github.com/catalincojocaru2017/enterprise-ai-platform.git
+    targetRevision: main
+    path: gitops/platform
+    helm:
+      valuesObject:
+        env: kind
+        repoURL: https://github.com/catalincojocaru2017/enterprise-ai-platform.git
+        revision: main
+        disabled: [gpu-operator, tempo, otel-collector]   # laptop profile: no GPU, less memory
+        models: [chat-sim]
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

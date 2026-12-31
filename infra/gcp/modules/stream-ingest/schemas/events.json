@@ -1,0 +1,8 @@
+[
+  {"name": "event_id", "type": "STRING", "mode": "REQUIRED", "description": "Unique per event; duplicates are removed on this"},
+  {"name": "event_type", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "ticket_id", "type": "INTEGER", "mode": "REQUIRED"},
+  {"name": "event_time", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When it happened, from the producer"},
+  {"name": "channel", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "ingested_at", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When the pipeline handled it"}
+]

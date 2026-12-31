@@ -1,0 +1,12 @@
+# GKE with Container-Optimized OS: Google's installer owns the driver, the operator does the rest.
+# Apply the quota in labs/gke-gpu-operator-quota.yaml and the driver installer first (docs/install-gke.md). Not for Autopilot.
+driver: {enabled: false}
+hostPaths: {driverInstallDir: /home/kubernetes/bin/nvidia}
+toolkit:
+  installDir: /home/kubernetes/bin/nvidia
+  env:
+    - {name: RUNTIME_CONFIG_SOURCE, value: file}     # known issue on GKE 1.33 and newer
+cdi: {enabled: true, default: true}
+migManager:
+  env:
+    - {name: WITH_REBOOT, value: "true"}

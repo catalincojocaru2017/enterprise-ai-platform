@@ -1,0 +1,1 @@
+secrets: {refreshInterval: 1m}     # short, so the rotation lab does not wait an hour

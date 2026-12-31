@@ -1,0 +1,10 @@
+# Laptop profile: short retention, no persistent disk, fewer exporters.
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    storageSpec: null
+    resources: {requests: {cpu: 100m, memory: 400Mi}}
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}

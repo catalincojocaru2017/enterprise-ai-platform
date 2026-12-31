@@ -1,0 +1,4 @@
+# Internal load balancer: the models are for our own pipelines and people, not for the internet.
+gateway:
+  serviceType: LoadBalancer
+  annotations: {networking.gke.io/load-balancer-type: Internal}

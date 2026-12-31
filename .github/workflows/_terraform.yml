@@ -1,0 +1,59 @@
+# Reusable: plan one stack, check the plan, and apply it after approval. Called by infra.yml.
+name: terraform
+on:
+  workflow_call:
+    inputs:
+      env: {type: string, required: true}
+      stack: {type: string, required: true}
+      apply: {type: boolean, default: false}
+      allow: {type: string, default: "", description: "Addresses that may be deleted or replaced, separated by spaces"}
+permissions: {contents: read, id-token: write}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.env }}-plan          # signs in with the read-only account
+    outputs: {fingerprint: "${{ steps.gate.outputs.fingerprint }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77    # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.PLAN_SERVICE_ACCOUNT }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e    # v4.0.1
+        with: {terraform_version: 1.17.2, terraform_wrapper: false}
+      - run: pip install pyyaml==6.0.4
+      - id: gate
+        env: {ENV: "${{ inputs.env }}", STACK: "${{ inputs.stack }}", ALLOW: "${{ inputs.allow }}"}
+        run: |
+          scripts/tf.sh "$ENV" "$STACK" plan -input=false -lock=false -out="$RUNNER_TEMP/p.tfplan"
+          scripts/tf.sh "$ENV" "$STACK" show -json "$RUNNER_TEMP/p.tfplan" > "$RUNNER_TEMP/plan.json"
+          echo "fingerprint=$(python3 -m platformctl plan fingerprint "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          allow=(); for a in $ALLOW; do allow+=(--allow "$a"); done
+          python3 -m platformctl plan check "$RUNNER_TEMP/plan.json" --title "$ENV $STACK" --summary "$GITHUB_STEP_SUMMARY" "${allow[@]}"
+
+  apply:
+    needs: plan
+    if: inputs.apply && needs.plan.outputs.fingerprint != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90                           # managed Airflow alone can take 40
+    environment: ${{ inputs.env }}               # waits for the approval configured on this environment
+    concurrency: {group: "apply-${{ inputs.env }}-${{ inputs.stack }}", cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77    # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.APPLY_SERVICE_ACCOUNT }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e    # v4.0.1
+        with: {terraform_version: 1.17.2, terraform_wrapper: false}
+      - run: pip install pyyaml==6.0.4
+      # A saved plan can hold sensitive values, and artifacts of a public repository are public.
+      # So this job plans again, and goes on only if the result is exactly what was approved.
+      - env: {ENV: "${{ inputs.env }}", STACK: "${{ inputs.stack }}", APPROVED: "${{ needs.plan.outputs.fingerprint }}"}
+        run: |
+          scripts/tf.sh "$ENV" "$STACK" plan -input=false -out="$RUNNER_TEMP/p.tfplan"
+          scripts/tf.sh "$ENV" "$STACK" show -json "$RUNNER_TEMP/p.tfplan" > "$RUNNER_TEMP/plan.json"
+          now=$(python3 -m platformctl plan fingerprint "$RUNNER_TEMP/plan.json")
+          [ "$now" = "$APPROVED" ] || { echo "::error::The plan changed since it was approved. Run the workflow again."; exit 1; }
+          scripts/tf.sh "$ENV" "$STACK" apply -input=false "$RUNNER_TEMP/p.tfplan"

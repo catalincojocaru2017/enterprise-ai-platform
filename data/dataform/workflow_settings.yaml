@@ -1,0 +1,8 @@
+defaultProject: REPLACED_BY_RELEASE
+defaultLocation: europe-west4
+defaultDataset: staging
+defaultAssertionDataset: dataform_assertions
+dataformCoreVersion: 3.4.0
+vars:
+  env: dev
+  events_from: "2026-01-01"     # first day that incremental tables read

@@ -1,0 +1,18 @@
+# Lab 21: five pods ask for one shared GPU slice each. The namespace quota allows four.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shared-demo, namespace: llm}
+spec:
+  replicas: 5
+  selector: {matchLabels: {app: shared-demo}}
+  template:
+    metadata: {labels: {app: shared-demo}}
+    spec:
+      priorityClassName: gpu-batch
+      terminationGracePeriodSeconds: 1
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      containers:
+        - name: work
+          image: docker.io/library/busybox:1.37.0
+          command: [sleep, "86400"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi, nvidia.com/gpu.shared: 1}}

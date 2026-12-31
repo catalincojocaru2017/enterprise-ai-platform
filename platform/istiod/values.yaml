@@ -1,0 +1,10 @@
+# Istio is used as the Gateway API controller. No sidecars are injected.
+global:
+  hub: docker.io/istio            # the old Google-hosted registries were shut down on 2026-12-16
+meshConfig:
+  accessLogFile: /dev/stdout
+  extensionProviders:
+    - name: otel
+      opentelemetry:
+        service: otel-collector.observability.svc.cluster.local
+        port: 4317

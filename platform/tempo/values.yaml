@@ -1,0 +1,5 @@
+fullnameOverride: tempo
+tempo:
+  reportingEnabled: false          # no phone-home; required for isolated sites
+  retention: 72h
+persistence: {enabled: true, size: 20Gi}

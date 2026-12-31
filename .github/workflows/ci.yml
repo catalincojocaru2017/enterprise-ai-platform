@@ -1,0 +1,92 @@
+# Checks every pull request. Needs no cloud account and no secret, so it also runs safely for forks.
+name: ci
+on: {push: {branches: [main]}, pull_request: {}}
+permissions: {contents: read}
+concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7.1.0
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-dev.txt}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce    # v7.2.0
+        with: {node-version: 24}
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Compile the SQL project
+        run: mkdir -p out && npx --yes @dataform/cli@3.4.0 compile data/dataform --json > out/dataform.json
+      - run: python -m unittest discover -s tests -v
+      - name: The lab guide still builds
+        run: node tools/build-guide.mjs
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {fetch-depth: 0}
+      - run: pip install pyyaml==6.0.4
+      - run: python3 -m platformctl contract check
+      - name: The version number matches the change
+        if: github.event_name == 'pull_request'
+        run: python3 -m platformctl contract version --base "origin/$GITHUB_BASE_REF"
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e    # v4.0.1
+        with: {terraform_version: 1.17.2}
+      - run: terraform fmt -check -recursive infra
+      - name: Validate and test every module and stack against a fake cloud
+        env: {TF_PLUGIN_CACHE_DIR: /tmp/plugins, TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE: "1"}
+        run: scripts/tf-test.sh
+
+  airflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7.1.0
+        with: {python-version: "3.12"}
+      - name: The DAG loads without errors
+        run: |
+          pip install apache-airflow==3.2.2 apache-airflow-providers-google --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.2.2/constraints-3.12.txt
+          export AIRFLOW__CORE__DAGS_FOLDER=$PWD/data/airflow/dags AIRFLOW__CORE__LOAD_EXAMPLES=False QUALITY_SCANS=support-insights-ticket-facts
+          airflow db migrate >/dev/null && airflow dags list-import-errors -o plain | tee errors.txt && ! grep -q dags/ errors.txt
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - name: Shell syntax and lint
+        run: |
+          for f in scripts/*.sh airgap/*.sh; do bash -n "$f"; done
+          shellcheck -S warning scripts/*.sh airgap/*.sh
+      - name: Charts render for every environment
+        run: |
+          mkdir -p out
+          for e in kind gke aks rke2; do
+            v=charts/platform-config/values-$e.yaml; [ -f "$v" ] || v=charts/platform-config/values.yaml
+            helm template platform-base charts/platform-base -f charts/platform-base/values-$e.yaml > out/base-$e.yaml
+            helm template platform-config charts/platform-config -f "$v" > out/config-$e.yaml
+            helm template platform gitops/platform --set env=$e > out/apps-$e.yaml
+          done
+          for w in workloads/*.yaml; do helm template m charts/llm-service -n llm -f "$w" > "out/$(basename "$w")"; done
+      - name: Schemas
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -summary -ignore-missing-schemas out/
+      - name: Alert rules
+        run: |
+          python3 - <<'PY'
+          text = open("out/config-gke.yaml").read()
+          doc = next(d for d in text.split("\n---\n") if "kind: PrometheusRule" in d)
+          body = doc.split("\nspec:\n", 1)[1]
+          open("out/rules.yaml", "w").write("\n".join(l[2:] for l in body.splitlines()))
+          PY
+          docker run --rm --entrypoint promtool -v "$PWD/out:/w" quay.io/prometheus/prometheus:v3.17.0 check rules /w/rules.yaml

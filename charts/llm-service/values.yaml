@@ -1,0 +1,33 @@
+# The contract with model owners. values.schema.json rejects anything else.
+name: ""                        # endpoint name; the host becomes <name>-<namespace>.<domain>
+runtime: vllm-gpu               # vllm-gpu | vllm-sim
+servedModelName: ""             # what clients put in "model"
+storageUri: ""                  # hf://org/model, oci://harbor.lab.internal/models/x:1, pvc://claim/path
+stableName: ""                  # leave empty at first; set to the canary's name when promoting it
+args: []                        # engine flags, for example --max-model-len=8192
+env: []
+replicas: {min: 1, max: 1}
+scaling:
+  targetWaitingPerReplica: 0    # 0 = fixed size; otherwise KEDA adds replicas on queue depth
+  prometheus: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+timeoutSeconds: 600             # KServe's default is 60, which cuts long streamed answers in half
+resources:
+  requests: {cpu: "4", memory: 16Gi}
+  limits: {memory: 24Gi}
+gpu:
+  resource: nvidia.com/gpu      # or nvidia.com/gpu.shared, nvidia.com/mig-3g.40gb
+  count: 1
+nodeSelector: {}
+priorityClassName: inference-critical
+apiKeySecret: vllm-api-key      # created by External Secrets; empty = no key required
+tracing: true
+allowInternetEgress: false      # true only when weights come straight from Hugging Face
+canary:
+  enabled: false
+  name: canary                  # change it for every rollout, for example v2, v3
+  trafficPercent: 0
+  replicas: 1
+  storageUri: ""                # empty = same model as stable
+  args: []                      # empty = same flags as stable
+  image: ""                     # empty = the runtime's image; set it to try a new engine version
+image: ""                       # overrides the runtime's image for stable

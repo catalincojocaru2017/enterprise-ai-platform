@@ -1,0 +1,11 @@
+# One small open model on one GPU. Apache-2.0 licensed, no Hugging Face token needed.
+# At an isolated site, change storageUri to oci://harbor.lab.internal/models/qwen2.5-7b-instruct:1.
+name: chat
+runtime: vllm-gpu
+servedModelName: chat
+storageUri: hf://Qwen/Qwen2.5-7B-Instruct
+allowInternetEgress: true
+# The last two flags let the model call tools; the incident assistant needs that.
+args: [--max-model-len=8192, --max-num-seqs=64, --gpu-memory-utilization=0.90, --enable-auto-tool-choice, --tool-call-parser=hermes]
+replicas: {min: 1, max: 1}
+gpu: {resource: nvidia.com/gpu, count: 1}

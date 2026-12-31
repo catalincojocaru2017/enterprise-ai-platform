@@ -1,0 +1,13 @@
+# Lab 24: send 20 test traces to the collector. If they reach Tempo, the pipeline works.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: telemetrygen, namespace: observability}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: gen
+          image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.167.0
+          args: [traces, --otlp-endpoint=otel-collector:4317, --otlp-insecure, --traces=20, --service=pipeline-test]

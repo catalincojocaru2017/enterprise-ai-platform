@@ -1,0 +1,7 @@
+# /etc/rancher/rke2/config.yaml on the first server node.
+# Agents: use server: https://<first-server>:9345 and the same token.
+write-kubeconfig-mode: "0600"
+cni: canal
+profile: cis                                 # hardened defaults; read the RKE2 CIS guide first
+disable-default-registry-endpoint: true      # never fall back to the internet when Harbor lacks an image
+tls-san: [k8s.lab.internal]

@@ -1,0 +1,8 @@
+toolkit:
+  env:
+    - {name: CONTAINERD_SOCKET, value: /run/k3s/containerd/containerd.sock}
+driver:
+  enabled: true
+  usePrecompiled: true             # no kernel headers or OS packages fetched at install time
+  version: "595"                   # precompiled images are tagged <branch>-<kernel>-<os>; check yours exists
+  upgradePolicy: {autoUpgrade: false}

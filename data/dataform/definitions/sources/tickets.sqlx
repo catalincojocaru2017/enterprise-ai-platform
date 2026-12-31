@@ -1,0 +1,6 @@
+config {
+  type: "declaration",
+  schema: "raw_support",
+  name: "public_tickets",
+  description: "Copied by Datastream; the name is <schema>_<table>"
+}

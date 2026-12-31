@@ -1,0 +1,14 @@
+# Laptop profile: the vLLM simulator. No GPU, no weights, no API key check.
+name: chat
+runtime: vllm-sim
+servedModelName: demo-chat
+args: [--max-num-seqs=4, --max-model-len=4096, --time-to-first-token=200ms, --inter-token-latency=20ms, --time-factor-under-load=1.5]
+replicas: {min: 1, max: 4}
+scaling: {targetWaitingPerReplica: 4}
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}
+gpu: {count: 0}
+priorityClassName: ""
+apiKeySecret: ""
+tracing: false

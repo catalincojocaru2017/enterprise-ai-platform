@@ -1,0 +1,10 @@
+kserve:
+  controller:
+    deploymentMode: Standard       # plain Deployments; no Knative in the request path
+    imagePullPolicy: IfNotPresent  # the chart default (Always) hurts air-gapped sites
+    gateway:
+      domain: ai.lab.internal      # hosts become <name>-<namespace>.ai.lab.internal
+      ingressGateway:
+        enableGatewayApi: true
+        kserveGateway: ai-gateway/ai-gateway
+        className: istio

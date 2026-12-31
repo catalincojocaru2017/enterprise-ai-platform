@@ -1,0 +1,4 @@
+apiVersion: v2
+name: platform
+description: App-of-apps. Renders one Argo CD Application per entry in components.json.
+version: 1.0.0
