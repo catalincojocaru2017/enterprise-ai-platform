@@ -12,7 +12,7 @@ variable "cdc" {
 }
 
 variable "airflow" {
-  type    = object({ enabled = bool, image_version = optional(string, "composer-3-airflow-3.2.2-build.20") })
+  type    = object({ enabled = bool, image_version = optional(string, "composer-3-airflow-3.3.1-build.16") })
   default = { enabled = false }
 }
 

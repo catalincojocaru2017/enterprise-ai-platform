@@ -33,6 +33,43 @@ resource "google_sql_database_instance" "this" {
       name  = "max_slot_wal_keep_size"
       value = "4096"
     }
+    # Logging that the CIS benchmark asks for: who connected, what changed the schema, what failed.
+    database_flags {
+      name  = "log_checkpoints"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_connections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_disconnections"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_lock_waits"
+      value = "on"
+    }
+    database_flags {
+      name  = "log_error_verbosity"
+      value = "default"
+    }
+    database_flags {
+      name  = "log_statement"
+      value = "ddl"
+    }
+    database_flags {
+      name  = "log_min_messages"
+      value = "warning"
+    }
+    database_flags {
+      name  = "log_min_error_statement"
+      value = "error"
+    }
+    database_flags {
+      name  = "log_min_duration_statement"
+      value = "-1"
+    }
   }
 
   lifecycle {

@@ -16,6 +16,7 @@ jobs:
     outputs: {fingerprint: "${{ steps.gate.outputs.fingerprint }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77    # v3.1.0
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
@@ -41,6 +42,7 @@ jobs:
     concurrency: {group: "apply-${{ inputs.env }}-${{ inputs.stack }}", cancel-in-progress: false}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77    # v3.1.0
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}

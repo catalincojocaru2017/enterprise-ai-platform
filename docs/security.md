@@ -52,6 +52,25 @@ Terraform creates the empty secret. A person or a rotation job adds the value. N
 - Message text is redacted in staging, before the language model or anyone else sees it. Patterns catch emails and long numbers. They do **not** catch names in a sentence, so staging stays closed too.
 - A product cannot publish a column marked `personal`: Terraform and CI both refuse.
 
+## Reporting a problem
+
+Do not put the details in a public issue. Use **Report a vulnerability** on the repository's Security tab. If the button is not there, open an issue that only asks for a private contact.
+
+## Known gaps
+
+Checked on 31 December 2026 with Checkov, Bandit, zizmor, detect-secrets, pip-audit and the OSV database. These are open on purpose or cannot be fixed yet. Close them before real data or real users.
+
+| Gap | Why it is open | For production |
+|---|---|---|
+| `orjson` (comes with Apache Beam) has unfixed advisories | No fixed release yet | Upgrade as soon as one exists |
+| Airflow 3.3.1: a few advisories are fixed only in 3.3.2 | Google does not offer 3.3.2 yet | Raise `image_version` when it does |
+| No customer-managed keys, bucket access logs or Binary Authorization | Cost and an organization | Add where a rule demands it |
+| Database hostname and duration logging are off | Slow and noisy | Turn on if your auditor asks |
+| pgAudit is off | Needs the extension and a decision on what to audit | Turn on for regulated data |
+| AKS keeps the local admin account; Key Vault has no purge protection or private endpoint | The lab is deleted after each session | Entra ID only, purge protection, private endpoint |
+| The vLLM container runs as root, without extra capabilities | The upstream image expects it | Build a non-root image and enforce `restricted` |
+| The Dataflow launcher image sets no user | Follows Google's base image | Test a non-root user |
+
 ## Not covered here
 
 VPC Service Controls, organization policies, customer-managed keys and SIEM export need an organization, which a lab account does not have. For a regulated customer, add them in this order: organization policies (no keys, no public buckets), VPC Service Controls around BigQuery and Storage, then your own keys where a rule demands it.

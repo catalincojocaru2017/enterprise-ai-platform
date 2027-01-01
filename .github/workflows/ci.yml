@@ -9,6 +9,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7.1.0
         with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-dev.txt}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce    # v7.2.0
@@ -26,7 +27,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
-        with: {fetch-depth: 0}
+        with: {fetch-depth: 0, persist-credentials: false}
       - run: pip install pyyaml==6.0.4
       - run: python3 -m platformctl contract check
       - name: The version number matches the change
@@ -38,6 +39,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e    # v4.0.1
         with: {terraform_version: 1.17.2}
       - run: terraform fmt -check -recursive infra
@@ -50,11 +52,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0    # v7.1.0
         with: {python-version: "3.12"}
       - name: The DAG loads without errors
         run: |
-          pip install apache-airflow==3.2.2 apache-airflow-providers-google --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.2.2/constraints-3.12.txt
+          pip install apache-airflow==3.3.1 apache-airflow-providers-google --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.3.1/constraints-3.12.txt
           export AIRFLOW__CORE__DAGS_FOLDER=$PWD/data/airflow/dags AIRFLOW__CORE__LOAD_EXAMPLES=False QUALITY_SCANS=support-insights-ticket-facts
           airflow db migrate >/dev/null && airflow dags list-import-errors -o plain | tee errors.txt && ! grep -q dags/ errors.txt
 
@@ -63,6 +66,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+        with: {persist-credentials: false}
       - name: Shell syntax and lint
         run: |
           for f in scripts/*.sh airgap/*.sh; do bash -n "$f"; done
@@ -79,7 +83,9 @@ jobs:
           for w in workloads/*.yaml; do helm template m charts/llm-service -n llm -f "$w" > "out/$(basename "$w")"; done
       - name: Schemas
         run: |
-          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          curl -fsSLo kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform.tar.gz" | sha256sum -c -
+          tar xzf kubeconform.tar.gz kubeconform
           ./kubeconform -summary -ignore-missing-schemas out/
       - name: Alert rules
         run: |

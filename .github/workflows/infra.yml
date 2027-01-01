@@ -7,41 +7,48 @@ on:
   workflow_dispatch:
     inputs:
       allow: {description: "Addresses that may be deleted or replaced", default: ""}
-permissions: {contents: read, id-token: write}
+permissions: {contents: read}
 jobs:
   plan:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CLOUD_READY == 'true'
     strategy: {fail-fast: false, matrix: {stack: [1-foundation, 2-data, 3-ai]}}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: dev, stack: "${{ matrix.stack }}"}
 
   dev-foundation:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CLOUD_READY == 'true'
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: dev, stack: 1-foundation, apply: true, allow: "${{ inputs.allow }}"}
   dev-data:
     needs: dev-foundation
     if: ${{ !failure() && !cancelled() && needs.dev-foundation.result == 'success' }}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: dev, stack: 2-data, apply: true, allow: "${{ inputs.allow }}"}
   dev-ai:
     needs: dev-foundation
     if: ${{ !failure() && !cancelled() && needs.dev-foundation.result == 'success' }}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: dev, stack: 3-ai, apply: true, allow: "${{ inputs.allow }}"}
 
   prod-foundation:
     needs: [dev-data, dev-ai]
     if: ${{ !failure() && !cancelled() && needs.dev-data.result == 'success' && needs.dev-ai.result == 'success' && vars.PROD_READY == 'true' }}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: prod, stack: 1-foundation, apply: true, allow: "${{ inputs.allow }}"}
   prod-data:
     needs: prod-foundation
     if: ${{ !failure() && !cancelled() && needs.prod-foundation.result == 'success' }}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: prod, stack: 2-data, apply: true, allow: "${{ inputs.allow }}"}
   prod-ai:
     needs: prod-foundation
     if: ${{ !failure() && !cancelled() && needs.prod-foundation.result == 'success' }}
+    permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/_terraform.yml
     with: {env: prod, stack: 3-ai, apply: true, allow: "${{ inputs.allow }}"}
